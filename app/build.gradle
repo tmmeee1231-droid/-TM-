@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.manw.tm'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.manw.tm'
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+}
