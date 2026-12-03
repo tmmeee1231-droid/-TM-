@@ -4,6 +4,13 @@ import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.net.Uri;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ApplicationInfo;
+import org.json.JSONObject;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
@@ -20,6 +27,7 @@ import java.io.OutputStream;
 public class MainActivity extends Activity {
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
+    private Uri lastSelectedUri;
     private static final int FILE_PICKER = 41;
 
     @Override public void onCreate(Bundle state) {
@@ -32,6 +40,7 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(true);
         webView.addJavascriptInterface(new AndroidSave(), "AndroidSave");
+        webView.addJavascriptInterface(new AndroidInfo(), "AndroidInfo");
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
@@ -55,7 +64,7 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == FILE_PICKER && fileCallback != null) {
             Uri[] result = null;
-            if (resultCode == RESULT_OK && data != null && data.getData() != null) result = new Uri[]{data.getData()};
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) { lastSelectedUri = data.getData(); result = new Uri[]{lastSelectedUri}; }
             fileCallback.onReceiveValue(result);
             fileCallback = null;
         }
@@ -64,6 +73,39 @@ public class MainActivity extends Activity {
     @Override public void onBackPressed() {
         if (webView != null && webView.canGoBack()) webView.goBack();
         else super.onBackPressed();
+    }
+
+
+    public class AndroidInfo {
+        @JavascriptInterface public String inspectLastApk() {
+            JSONObject out = new JSONObject();
+            File temp = null;
+            try {
+                if (lastSelectedUri == null) { out.put("ok", false); return out.toString(); }
+                temp = new File(getCacheDir(), "manw-inspect.apk");
+                try (InputStream in = getContentResolver().openInputStream(lastSelectedUri);
+                     FileOutputStream os = new FileOutputStream(temp)) {
+                    if (in == null) throw new Exception("Cannot read APK");
+                    byte[] buffer = new byte[8192]; int count;
+                    while ((count = in.read(buffer)) > 0) os.write(buffer, 0, count);
+                }
+                PackageManager pm = getPackageManager();
+                PackageInfo pi = pm.getPackageArchiveInfo(temp.getAbsolutePath(), PackageManager.GET_PERMISSIONS);
+                if (pi == null || pi.applicationInfo == null) throw new Exception("Invalid APK");
+                ApplicationInfo ai = pi.applicationInfo;
+                ai.sourceDir = temp.getAbsolutePath(); ai.publicSourceDir = temp.getAbsolutePath();
+                CharSequence label = pm.getApplicationLabel(ai);
+                out.put("ok", true);
+                out.put("packageName", pi.packageName);
+                out.put("versionName", pi.versionName == null ? "" : pi.versionName);
+                out.put("versionCode", pi.versionCode);
+                out.put("appName", label == null ? "" : label.toString());
+                out.put("permissionCount", pi.requestedPermissions == null ? 0 : pi.requestedPermissions.length);
+            } catch (Exception ex) {
+                try { out.put("ok", false); out.put("error", ex.getMessage() == null ? "inspect failed" : ex.getMessage()); } catch (Exception ignored) {}
+            } finally { if (temp != null) temp.delete(); }
+            return out.toString();
+        }
     }
 
     public class AndroidSave {
