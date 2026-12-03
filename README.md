@@ -1,7 +1,19 @@
-# MANW APK Image Studio
+# MANW TM — APK Image Studio
 
-Arabic RTL web tool for locally viewing and replacing raster image assets inside APK archives.
+واجهة عربية مستقلة لتصفح الصور النقطية داخل ملفات APK واستبدالها محليًا من المتصفح.
 
-The complete source project is included in `MANW-APK-Image-Studio-source.zip`. Extract the archive and serve the project folder over HTTP. See the README inside the archive for supported formats and limitations.
+## المزايا
+- فتح APK من الهاتف أو الكمبيوتر دون رفعه إلى خادم.
+- معاينة صور PNG وJPG وWEBP وGIF وBMP.
+- البحث والتصفية حسب drawable وmipmap والأيقونات المحتملة.
+- استبدال صور PNG وJPG وWEBP مع الحفاظ على المسار والأبعاد والامتداد.
+- تصدير APK معدّل محليًا.
 
-Note: exported APKs are unsigned and must be signed before installation. This is a standalone companion tool, not a modified MT Manager app.
+## ملاحظات
+- الأداة مستقلة وليست نسخة معدّلة من MT Manager.
+- الملف الناتج غير موقّع؛ يجب توقيعه قبل التثبيت باستخدام أداة موثوقة.
+- لا تدعم هذه النسخة تعديل AndroidManifest الثنائي أو resources.arsc أو ملفات DEX/Smali أو ملفات XML المتجهية.
+- يعتمد محرك ZIP على JSZip من jsDelivr، لذا يلزم اتصال بالإنترنت عند تحميله أول مرة.
+
+## التشغيل
+شغّل خادم HTTP داخل المجلد وافتح الصفحة في المتصفح. على Android يمكن إضافتها إلى الشاشة الرئيسية.
